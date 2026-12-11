@@ -42,7 +42,7 @@ pip install -r requirements.txt
 
 | Lab | Durée | Dossier | Objectifs |
 | :--- | :--- | :--- | :--- |
-| **Lab 1** | 40 min | [01-getting-started/](01-getting-started/README.md) | Prise en main console, `gcloud` et `cbt` : clusters, autoscaling, app profiles, tables, column families, garbage collection, versionnement, IAM et backup |
+| **Lab 1** | 40 min | [01-getting-started/](01-getting-started/README.md) | Prise en main Console, `gcloud` et `cbt` : clusters, autoscaling, tables, column families, GC, row keys, Bigtable Studio et backup |
 | **Lab 2** | 50 min | [02-schema-and-sql/](02-schema-and-sql/README.md) | Modélisation d'un catalogue e-commerce, ingestion batch Python, Data API vs GoogleSQL, Continuous Materialized View et Authorized View |
 | **Lab 3** | 60 min | [03-ops-and-troubleshooting/](03-ops-and-troubleshooting/README.md) | Simulation d'incidents (hotspotting, full scans), diagnostic via Cloud Monitoring / Access Patterns / Key Visualizer, isolation Data Boost, failover et restore |
 
