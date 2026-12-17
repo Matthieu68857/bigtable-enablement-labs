@@ -39,7 +39,11 @@ Créez la table avec 3 column families (`info`, `pricing`, `stock`) et **5 pre-s
 cbt createtable "${CATALOG_TABLE}" \
   "families=info:maxversions=1,pricing:maxversions=5 && maxage=30d,stock:maxversions=1" \
   "splits=ES#,FR#,IT#,PL#,UK#"
+```
 
+Vérifiez la table et ses column families :
+
+```bash
 cbt ls "${CATALOG_TABLE}"
 ```
 
@@ -57,11 +61,15 @@ python3 02-schema-and-sql/seed_catalog.py --rows 2000
 
 Vérifiez quelques lignes avec `cbt` :
 
-```bash
-# Compter les lignes
-cbt count "${CATALOG_TABLE}"
+Compter les lignes :
 
-# Lire les 5 premiers produits running en France
+```bash
+cbt count "${CATALOG_TABLE}"
+```
+
+Lire les 5 premiers produits `running` en France :
+
+```bash
 cbt read "${CATALOG_TABLE}" prefix="FR#running#" count=5
 ```
 
@@ -89,8 +97,13 @@ Ouvrez le fichier [queries.sql](queries.sql), remplacez `<CATALOG_TABLE>` par la
 ## Partie 2 — Continuous Materialized Views et Authorized Views (15 min — après le REX)
 
 > **Reprise après le REX :** Si votre session Cloud Shell s'est réinitialisée, réactivez simplement votre environnement (vos variables ont été sauvegardées dans `~/.bigtable-lab.env`) :
+>
 > ```bash
-> source scripts/env.sh && source .venv/bin/activate
+> source scripts/env.sh
+> ```
+>
+> ```bash
+> source .venv/bin/activate
 > ```
 
 ### Étape 4 — Lancer la Continuous Materialized View en asynchrone (3 min)
@@ -130,20 +143,31 @@ gcloud bigtable authorized-views create "${AUTH_VIEW_ID}" \
 
 Vérifiez la vue, sa politique IAM dédiée, et **testez concrètement l'isolation en lecture via `cbt`** :
 
+1. Inspectez la définition de la vue :
+
 ```bash
-# 1. Inspecter la définition et la politique IAM dédiée à la vue
 gcloud bigtable authorized-views describe "${AUTH_VIEW_ID}" \
   --instance="${INSTANCE_ID}" \
   --table="${CATALOG_TABLE}"
+```
 
+2. Vérifiez la politique IAM dédiée à la vue :
+
+```bash
 gcloud bigtable authorized-views get-iam-policy "${AUTH_VIEW_ID}" \
   --instance="${INSTANCE_ID}" \
   --table="${CATALOG_TABLE}"
+```
 
-# 2. Lire 5 lignes à travers l'Authorized View : uniquement des clés FR# et les CF info + pricing (aucune CF stock !)
+3. Lisez 5 lignes à travers l'Authorized View (uniquement des clés `FR#` et les CF `info` + `pricing`, aucune CF `stock` !) :
+
+```bash
 cbt read "${CATALOG_TABLE}" authorized-view="${AUTH_VIEW_ID}" count=5
+```
 
-# 3. Tenter de lire un autre pays (ES#) à travers la vue : 0 ligne retournée !
+4. Tentez de lire un autre pays (`ES#`) à travers la vue (`0` ligne retournée !) :
+
+```bash
 cbt read "${CATALOG_TABLE}" authorized-view="${AUTH_VIEW_ID}" prefix="ES#"
 ```
 

@@ -26,11 +26,21 @@ Ouvrez **Google Cloud Console → Bigtable → Instances → `${INSTANCE_ID}`** 
 
 Vérifiez que vous retrouvez les mêmes informations depuis Cloud Shell :
 
+Décrire l'instance :
+
 ```bash
 gcloud bigtable instances describe "${INSTANCE_ID}"
+```
 
+Lister les clusters :
+
+```bash
 gcloud bigtable clusters list --instances="${INSTANCE_ID}"
+```
 
+Lister les app profiles :
+
+```bash
 gcloud bigtable app-profiles list --instance="${INSTANCE_ID}"
 ```
 
@@ -49,7 +59,11 @@ Créez votre table avec deux premières column families du fil rouge :
 ```bash
 cbt createtable "${LAB1_TABLE}" \
   "families=info:maxversions=1,pricing:maxversions=3"
+```
 
+Vérifiez les column families créées :
+
+```bash
 cbt ls "${LAB1_TABLE}"
 ```
 
@@ -87,26 +101,42 @@ Exemples : ES#running#MOD-00042, FR#cycling#MOD-00018, FR#running#MOD-00042, FR#
 
 Insérez 4 fiches produits (dont 2 articles `running` en France, 1 `cycling` en France et 1 `running` en Espagne) et écrivez **3 versions horodatées de prix** sur `FR#running#MOD-00042` :
 
+1. Créez le produit `FR#running#MOD-00042` (`info` et `stock`) :
+
 ```bash
-# Produit FR#running#MOD-00042 + 3 versions successives de pricing:price_eur
 cbt set "${LAB1_TABLE}" "FR#running#MOD-00042" \
   info:name="StrideX Shoes Pro" \
   info:brand="StrideX" \
   stock:qty_stores="42"
+```
 
+2. Écrivez 3 versions successives de `pricing:price_eur` sur `FR#running#MOD-00042` (exécutez-les une par une pour obtenir 3 timestamps distincts) :
+
+```bash
 cbt set "${LAB1_TABLE}" "FR#running#MOD-00042" pricing:price_eur="39.99"
-sleep 1
-cbt set "${LAB1_TABLE}" "FR#running#MOD-00042" pricing:price_eur="34.99"
-sleep 1
-cbt set "${LAB1_TABLE}" "FR#running#MOD-00042" pricing:price_eur="29.99"
+```
 
-# Autres produits : un 2e running FR, un vélo FR et un running ES
+```bash
+cbt set "${LAB1_TABLE}" "FR#running#MOD-00042" pricing:price_eur="34.99"
+```
+
+```bash
+cbt set "${LAB1_TABLE}" "FR#running#MOD-00042" pricing:price_eur="29.99"
+```
+
+3. Insérez les autres produits (un 2e `running` FR, un `cycling` FR et un `running` ES) :
+
+```bash
 cbt set "${LAB1_TABLE}" "FR#running#MOD-00087" \
   info:name="StrideX Ultra" info:brand="StrideX" pricing:price_eur="149.99" stock:qty_stores="8"
+```
 
+```bash
 cbt set "${LAB1_TABLE}" "FR#cycling#MOD-00018" \
   info:name="VeloPeak Light" info:brand="VeloPeak" pricing:price_eur="799.00" pricing:promo="-15%" stock:qty_stores="12"
+```
 
+```bash
 cbt set "${LAB1_TABLE}" "ES#running#MOD-00042" \
   info:name="StrideX Shoes Pro" info:brand="StrideX" pricing:price_eur="31.99" stock:qty_stores="27"
 ```
@@ -115,17 +145,27 @@ cbt set "${LAB1_TABLE}" "ES#running#MOD-00042" \
 
 ### 3.3 Tester les différents modes de lecture
 
+1. **Point read exact** (le plus rapide) :
+
 ```bash
-# 1. Point read exact (le plus rapide)
 cbt lookup "${LAB1_TABLE}" "FR#running#MOD-00042"
+```
 
-# 2. Prefix scan par pays + sport (retourne MOD-00042 et MOD-00087 uniquement)
+2. **Prefix scan par pays + sport** (retourne `MOD-00042` et `MOD-00087` uniquement) :
+
+```bash
 cbt read "${LAB1_TABLE}" prefix="FR#running#" cells-per-column=1
+```
 
-# 3. Prefix scan par pays (retourne FR#cycling# + FR#running#, mais pas ES#)
+3. **Prefix scan par pays** (retourne `FR#cycling#` + `FR#running#`, mais pas `ES#`) :
+
+```bash
 cbt read "${LAB1_TABLE}" prefix="FR#" cells-per-column=1
+```
 
-# 4. Range scan borné (attention : la borne end est exclusive !)
+4. **Range scan borné** (attention : la borne `end` est exclusive !) :
+
+```bash
 cbt read "${LAB1_TABLE}" start="ES#running#MOD-00042" end="FR#running#MOD-00042" cells-per-column=1
 ```
 
@@ -147,7 +187,11 @@ SELECT * FROM `<LAB1_TABLE>`;
 cbt set "${LAB1_TABLE}" "FR#hiking#MOD-00104" \
   info:name="TrailCore Backpack" \
   pricing:price_eur="59.99"
+```
 
+Vérifiez sa position dans le préfixe `FR#` :
+
+```bash
 cbt read "${LAB1_TABLE}" prefix="FR#" cells-per-column=1
 ```
 
@@ -172,11 +216,15 @@ WHERE _key = b'FR#running#MOD-00042';
 
 Comparez avec le CLI :
 
-```bash
-# Toutes les versions encore présentes avant compaction
-cbt lookup "${LAB1_TABLE}" "FR#running#MOD-00042" columns=pricing:price_eur
+Toutes les versions encore présentes avant compaction :
 
-# Uniquement la version la plus récente (réflexe applicatif)
+```bash
+cbt lookup "${LAB1_TABLE}" "FR#running#MOD-00042" columns=pricing:price_eur
+```
+
+Uniquement la version la plus récente (réflexe applicatif) :
+
+```bash
 cbt lookup "${LAB1_TABLE}" "FR#running#MOD-00042" columns=pricing:price_eur cells-per-column=1
 ```
 
@@ -184,20 +232,30 @@ cbt lookup "${LAB1_TABLE}" "FR#running#MOD-00042" columns=pricing:price_eur cell
 
 En production, toute table critique doit activer la **deletion protection** pour empêcher toute suppression accidentelle de la table (ou de l'instance parente). Testez le comportement sur `${LAB1_TABLE}` :
 
+1. Activez la protection contre la suppression :
+
 ```bash
-# Activer la protection contre la suppression
 gcloud bigtable instances tables update "${LAB1_TABLE}" \
   --instance="${INSTANCE_ID}" \
   --deletion-protection
+```
 
-# Vérifier le flag deletionProtection: true
+2. Vérifiez le flag `deletionProtection: true` :
+
+```bash
 gcloud bigtable instances tables describe "${LAB1_TABLE}" \
   --instance="${INSTANCE_ID}"
+```
 
-# Tenter une suppression (doit être refusée par Bigtable !)
+3. Tentez une suppression (doit être refusée par Bigtable !) :
+
+```bash
 cbt deletetable "${LAB1_TABLE}" || echo "Suppression bloquée par deletionProtection (comportement attendu)"
+```
 
-# Désactiver la protection pour permettre le nettoyage en fin de journée
+4. Désactivez la protection pour permettre le nettoyage en fin de journée :
+
+```bash
 gcloud bigtable instances tables update "${LAB1_TABLE}" \
   --instance="${INSTANCE_ID}" \
   --no-deletion-protection

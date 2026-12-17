@@ -26,27 +26,59 @@ Tous les participants partagent la **même instance Bigtable**. Pour travailler 
 
 ## Démarrage rapide (5 min)
 
+Clonez le dépôt :
+
 ```bash
 git clone https://github.com/Matthieu68857/bigtable-enablement-labs.git
+```
+
+Placez-vous dans le répertoire du projet :
+
+```bash
 cd bigtable-enablement-labs
 ```
 
-Définissez vos variables d'environnement (remplacez les valeurs par les vôtres — utilisez `prenom-initialenom` en minuscules pour `PARTICIPANT_ID` afin d'isoler toutes vos ressources sur l'instance partagée) :
+Définissez vos variables d'environnement une par une (remplacez les valeurs par les vôtres — utilisez `prenom-initialenom` en minuscules pour `PARTICIPANT_ID` afin d'isoler toutes vos ressources sur l'instance partagée) :
 
 ```bash
 export PROJECT_ID="mon-projet-gcp"
-export INSTANCE_ID="mon-instance-bigtable"
-export CLUSTER_ID="mon-cluster-principal"
-export PARTICIPANT_ID="alice-d"
+```
 
+```bash
+export INSTANCE_ID="mon-instance-bigtable"
+```
+
+```bash
+export CLUSTER_ID="mon-cluster-principal"
+```
+
+```bash
+export PARTICIPANT_ID="alice-d"
+```
+
+Chargez ensuite le script d'environnement :
+
+```bash
 source scripts/env.sh
 ```
 
 Installez le SDK Python pour les Labs 2 et 3 :
 
+1. Créez l'environnement virtuel :
+
 ```bash
 python3 -m venv .venv
+```
+
+2. Activez-le :
+
+```bash
 source .venv/bin/activate
+```
+
+3. Installez les dépendances :
+
+```bash
 pip install -r requirements.txt
 ```
 

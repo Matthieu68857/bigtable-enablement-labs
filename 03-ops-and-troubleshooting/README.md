@@ -112,11 +112,15 @@ Pour diagnostiquer une requête en **moins d'une seconde** (sans attendre les m�
 
 1. **Comparer un prefix scan vs une regex sans préfixe via `cbt include-stats=full` :**
 
-```bash
-# Scan ciblé par préfixe (efficace : RowsSeen ≈ RowsReturned)
-cbt read "${CATALOG_TABLE}" prefix="FR#running#" keys-only=true count=5 include-stats=full
+Scan ciblé par préfixe (efficace : `RowsSeen ≈ RowsReturned`) :
 
-# Anti-pattern : regex sur la row key sans préfixe (scanne de nombreuses lignes avant d'en retourner 5 !)
+```bash
+cbt read "${CATALOG_TABLE}" prefix="FR#running#" keys-only=true count=5 include-stats=full
+```
+
+Anti-pattern : regex sur la row key sans préfixe (scanne de nombreuses lignes avant d'en retourner 5 !) :
+
+```bash
 cbt read "${CATALOG_TABLE}" regex=".*#running#.*" keys-only=true count=5 include-stats=full
 ```
 
@@ -183,18 +187,25 @@ Vérifiez dans **Monitoring → onglet `Application profiles`** (sur la courbe `
 
 Utilisez votre app profile dédié `${APP_PROFILE}` (créé en mode `--route-any` à l'étape 1) pour basculer votre trafic vers un cluster précis sans redéployer l'application, puis revenir en routage multi-cluster :
 
+1. Basculez vers un cluster précis (ex. maintenance, isolation ou transactions mono-ligne) :
+
 ```bash
-# Bascule vers un cluster précis (ex. maintenance, isolation ou transactions mono-ligne)
 gcloud bigtable app-profiles update "${APP_PROFILE}" \
   --instance="${INSTANCE_ID}" \
   --route-to="${CLUSTER_ID}" \
   --force
+```
 
-# Vérification de la configuration de routage
+2. Vérifiez la configuration de routage :
+
+```bash
 gcloud bigtable app-profiles describe "${APP_PROFILE}" \
   --instance="${INSTANCE_ID}"
+```
 
-# Retour au routage multi-cluster automatique (HA)
+3. Revenez au routage multi-cluster automatique (HA) :
+
+```bash
 gcloud bigtable app-profiles update "${APP_PROFILE}" \
   --instance="${INSTANCE_ID}" \
   --route-any \
@@ -209,24 +220,38 @@ gcloud bigtable app-profiles update "${APP_PROFILE}" \
 
 Créez un backup à la demande de `${CATALOG_TABLE}` (rétention 1 jour) puis restaurez-le dans une **nouvelle table** `${CATALOG_TABLE}-restored` :
 
+1. Créez le backup à la demande :
+
 ```bash
 gcloud bigtable backups create "${LAB3_BACKUP_ID}" \
   --instance="${INSTANCE_ID}" \
   --cluster="${CLUSTER_ID}" \
   --table="${CATALOG_TABLE}" \
   --retention-period=1d
+```
 
+2. Vérifiez que le backup apparaît dans la liste :
+
+```bash
 gcloud bigtable backups list \
   --instance="${INSTANCE_ID}" \
   --cluster="${CLUSTER_ID}"
+```
 
+3. Restaurez le backup dans une nouvelle table `${CATALOG_TABLE}-restored` :
+
+```bash
 gcloud bigtable instances tables restore \
   --source="${LAB3_BACKUP_ID}" \
   --source-instance="${INSTANCE_ID}" \
   --source-cluster="${CLUSTER_ID}" \
   --destination="${CATALOG_TABLE}-restored" \
   --destination-instance="${INSTANCE_ID}"
+```
 
+4. Vérifiez le nombre de lignes restaurées :
+
+```bash
 cbt count "${CATALOG_TABLE}-restored"
 ```
 
