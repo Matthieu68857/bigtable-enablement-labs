@@ -1,0 +1,19 @@
+{
+  "subsetView": {
+    "rowPrefixes": [
+      "FR#"
+    ],
+    "familySubsets": {
+      "info": {
+        "qualifierPrefixes": [
+          ""
+        ]
+      },
+      "pricing": {
+        "qualifierPrefixes": [
+          ""
+        ]
+      }
+    }
+  }
+}
