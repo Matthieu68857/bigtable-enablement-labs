@@ -3,14 +3,14 @@
 ## Objectifs
 
 1. Comparer un trafic sain et deux anti-patterns classiques (**hotspotting** et **full table scans**).
-2. Diagnostiquer l'incident avec **Cloud Monitoring**, **Access Patterns** et les diagnostics instantanés côté serveur (**`cbt include-stats=full`** et **Bigtable Studio Query Plan**) sur une instance partagée.
+2. Diagnostiquer l'incident avec **System insights**, **Access Patterns** et les diagnostics instantanés côté serveur (**`cbt include-stats=full`** et **Bigtable Studio Query Plan**) sur une instance partagée.
 3. Isoler une charge analytique lourde sans impacter la production grâce à **Data Boost**.
 4. Configurer un basculement contrôlé (failover) via **app profile** et pratiquer un **backup / restore** complet.
 
 > **Prérequis :** Lab 2 terminé (`${CATALOG_TABLE}` peuplée), environnement virtuel Python activé (`source .venv/bin/activate`) et `scripts/env.sh` sourcé.
 >
 > **Instance partagée (~12 participants) :**
-> - Vous allez créer et utiliser votre propre **app profile dédié (`${APP_PROFILE}`)** pour toutes les injections de charge : cela vous permet d'isoler votre trafic dans **Cloud Monitoring** (onglet *Application profiles*) et **Access Patterns** (*Group by: App profile*) sans le mélanger avec celui des autres participants.
+> - Vous allez créer et utiliser votre propre **app profile dédié (`${APP_PROFILE}`)** pour toutes les injections de charge : cela vous permet d'isoler votre trafic dans **System insights** (onglet *Application Profiles*) et **Access Patterns** (*Group by: App profile*) sans le mélanger avec celui des autres participants.
 > - **Note Key Visualizer :** Key Visualizer requiert **≥ 1 Go de données stockées par cluster**, jusqu'à **1 heure** d'initialisation et des tranches de **15 minutes** — il est donc couvert dans les slides du Module 3 plutôt que sur les petites tables sandbox de ce lab de 55 min.
 > - Les paramètres `--threads` et `--duration` ci-dessous sont calibrés pour générer des signaux clairs sans saturer le cluster partagé. **Ne modifiez jamais l'app profile `default`.**
 
@@ -24,7 +24,7 @@
 cbt createtable "${HOTSPOT_TABLE}" "families=order:maxversions=1"
 ```
 
-2. Créez votre **app profile dédié** (routage multi-cluster automatique HA + priorité `PRIORITY_HIGH` comme vu au Module 3) qui isolera votre trafic dans Cloud Monitoring et Access Patterns, et servira également au test de failover à l'étape 5 :
+2. Créez votre **app profile dédié** (routage multi-cluster automatique HA + priorité `PRIORITY_HIGH` comme vu au Module 3) qui isolera votre trafic dans System insights et Access Patterns, et servira également au test de failover à l'étape 5 :
 
 ```bash
 gcloud bigtable app-profiles create "${APP_PROFILE}" \
@@ -83,17 +83,17 @@ python3 03-ops-and-troubleshooting/load_generator.py \
 
 ## Étape 3 — Diagnostic dans la Console GCP & côté serveur (15 min)
 
-*(Prévoyez 2 à 3 minutes de latence d'agrégation Cloud Monitoring / Access Patterns après la fin des tirs ; commencez par le diagnostic instantané en 3.3 si les graphiques sont encore en train de se rafraîchir !)*
+*(Prévoyez 2 à 3 minutes de latence d'agrégation System insights / Access Patterns après la fin des tirs ; commencez par le diagnostic instantané en 3.3 si les graphiques sont encore en train de se rafraîchir !)*
 
 Ouvrez la **Console GCP → Bigtable → `${INSTANCE_ID}`** et inspectez successivement :
 
-### 3.1 Cloud Monitoring (onglets *Application profiles* et *Instance*)
+### 3.1 System insights (onglets *Application Profiles* et *Instance*)
 
-1. Ouvrez **Monitoring → onglet `Application profiles`** :
-   - Repérez la courbe correspondant à votre **`${APP_PROFILE}`** sur **CPU utilization**, **Server read/write latency (`server/latencies` p99)** et **Rows read**.
+1. Ouvrez **System insights → onglet `Application Profiles`** :
+   - Repérez la courbe correspondant à votre **`${APP_PROFILE}`** sur **CPU utilization**, **Read latency** / **Write latency** (sélectionnez **99th percentile**, métrique `server/latencies`) et **Rows read**.
    - Comparez la latence p99 entre la phase `healthy` et la phase `full-scan`.
-2. Basculez sur **Monitoring → onglet `Instance`** (métriques au niveau cluster, sans label `app_profile`) :
-   - Comparez **CPU utilization (average)** (`cluster/cpu_load`) vs **CPU utilization of hottest node** (`cluster/cpu_load_hottest_node` / `cpu_load_hottest_node_high_granularity`).
+2. Basculez sur **System insights → onglet `Instance`** (laissez **Group by : Cluster**, métriques au niveau cluster sans label `app_profile`) :
+   - Comparez **CPU utilization** (`cluster/cpu_load`) vs **CPU utilization (hottest node) high granularity** (`cluster/cpu_load_hottest_node_high_granularity`).
    - *(Note : un écart entre la moyenne cluster et le nœud le plus chaud n'est visible que sur un cluster d'**au moins 2 nœuds** ; sur un cluster à 1 nœud, les deux courbes sont identiques.)*
 
 ### 3.2 Access Patterns (menu latéral *Access patterns*)
@@ -177,7 +177,7 @@ cbt read "${CATALOG_TABLE}" app-profile="${DATABOOST_PROFILE}" count=5
 > - Clients officiellement supportés : **Bigtable Studio / GoogleSQL (Enterprise Plus)**, **BigQuery** (tables externes), **Dataflow** (Apache Beam ≥ 2.54.0), **Spark**, **Java** (≥ 2.31.0) et **Go / `cbt`**. Le SDK Python (`google-cloud-bigtable`) ne supporte pas encore Data Boost et renvoie `501 UNIMPLEMENTED: Client does not support Data Boost yet`.
 > - Data Boost est **incompatible avec CMEK** (chiffrement géré par le client) et les **endpoints régionaux**.
 
-Vérifiez dans **Monitoring → onglet `Application profiles`** (sur la courbe `${DATABOOST_PROFILE}`, après ~2 min) le graphique **Data Boost SPU usage** (`server/data_boost/spu_usage`), tandis que la consommation CPU sur les nœuds du cluster reste à 0 pour cet app profile.
+Vérifiez dans **System insights → onglet `Application Profiles`** (sur la courbe `${DATABOOST_PROFILE}`, après ~2 min) le graphique **Data Boost serverless processing units** (`server/data_boost/spu_usage`), tandis que la consommation CPU sur les nœuds du cluster reste à 0 pour cet app profile.
 
 ---
 
